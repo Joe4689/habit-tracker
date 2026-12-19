@@ -1,0 +1,33 @@
+appId: app.thinker.desktop
+productName: Thinker
+copyright: Youssef
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  # The backend .exe built by PyInstaller (see build-installer.bat).
+  - from: ../backend/dist/thinker-backend
+    to: backend/thinker-backend
+  - from: assets
+    to: assets
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: assets/icons/icon.ico
+  artifactName: Thinker-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Thinker
+  installerIcon: assets/icons/icon.ico
+  uninstallerIcon: assets/icons/icon.ico
+  include: build/installer.nsh
+  # Data in %APPDATA%\Thinker is kept unless the user says yes when uninstalling.
+  deleteAppDataOnUninstall: false

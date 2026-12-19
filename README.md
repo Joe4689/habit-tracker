@@ -1,0 +1,194 @@
+# Thinker
+
+Thinker is a small Windows app that asks you three things every day:
+
+1. How many **AI pomodoros** (30-minute focus sessions) you did. The goal is 3.
+2. The **new opportunity** you found today (what it is, its conditions, a link and a deadline).
+3. Your **weight**.
+
+Everything is saved on your own PC. At 8 PM you get a reminder if something is missing, and at
+10 PM a soft alarm plays until you check in or snooze it.
+
+---
+
+## Run it on Windows (step by step)
+
+### Step 1: Install two free tools (one time only)
+
+Open **PowerShell** (press the Windows key, type `PowerShell`, press Enter) and paste these two
+lines, one at a time, pressing Enter after each:
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id astral-sh.uv -e
+```
+
+- **Node.js** runs the desktop window.
+- **uv** runs the part that stores your data. It also downloads the right version of Python by
+  itself, so you don't need to install Python.
+
+When both say "Successfully installed", **close PowerShell**. (If `winget` isn't found, download
+Node.js "LTS" from https://nodejs.org and install uv by following https://docs.astral.sh/uv/getting-started/installation/.)
+
+### Step 2: Unzip the project
+
+Unzip `thinker.zip` somewhere simple, for example `C:\Thinker`. Avoid folders synced by OneDrive
+if you can; they slow down the first setup.
+
+### Step 3: Try it
+
+Double-click **`run-thinker.bat`** in that folder.
+
+The first time, it downloads what it needs (a few minutes). Then the Thinker window opens.
+Keep the black window open while you use Thinker this way; closing it closes the app.
+
+### Step 4: Install it properly (recommended for daily use)
+
+So that Thinker starts with Windows, sits in the tray and can ring the 10 PM alarm, make the
+installer:
+
+1. Double-click **`build-installer.bat`** and wait until it says **Done!** (about 5 to 10 minutes
+   the first time). A folder opens with `Thinker-Setup-1.0.0.exe` in it.
+2. Double-click `Thinker-Setup-1.0.0.exe` and follow the steps.
+3. Windows may say **"Windows protected your PC"** because the installer isn't signed with a paid
+   certificate. Click **More info**, then **Run anyway**.
+
+After installing, Thinker is in the Start menu and on your desktop, starts with Windows, and keeps
+running in the tray (bottom-right, near the clock) when you close its window. To quit it fully,
+right-click the tray icon and choose **Quit Thinker**.
+
+---
+
+## Using Thinker
+
+- **First launch:** pick the date tracking starts (usually today) and a theme.
+- **Today:** tap **+1** after each pomodoro (it saves instantly). Type your weight and the
+  opportunity, then **Save check-in**. The ring turns green when all three are done.
+  You can add more than one opportunity per day.
+- **Opportunities:** everything you found, nearest deadline first. Change the status (Open,
+  Applied, Done, Dropped), edit, open the link. Open and Applied ones get reminders 3 days before,
+  1 day before, and at 9 AM on the deadline day.
+- **History:** every day since you started. Days you missed show as "Missed". You can edit or delete
+  past days; deleted days can be restored for 30 days. New check-ins are only for today.
+- **Charts:** weight trend with a 7-day average, pomodoros per day with the minimum line, and your
+  current and longest streak.
+- **Settings:** theme (Dark, Light, Light Red), reminder time, alarm sound and volume, start date,
+  "Start with Windows", and backups.
+
+### Where your data lives
+
+`%APPDATA%\Thinker` (paste that into the File Explorer address bar).
+
+- `thinker.db` is your data.
+- `backups\` has an automatic backup from every day (the newest 14 are kept), plus any you make
+  from Settings.
+- `logs\` has technical logs. They contain dates and counts only, never your notes.
+
+Uninstalling asks whether to delete this folder. The answer is **No** unless you choose Yes.
+
+---
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| "uv is not installed yet" or "Node.js is not installed yet" | Do step 1 again, then **restart your PC** so Windows picks up the new tools. |
+| "Thinker couldn't start" screen | Click **Try again**. If it keeps happening, open "Technical details" on that screen and send me the text. |
+| "Your data file needs repair" screen | Click **Restore latest backup**. Your damaged file is never deleted. |
+| `build-installer.bat` fails with "Cannot create symbolic link" | Turn on Developer Mode (Settings, then Privacy & security, then For developers) and run it again. |
+| Antivirus warns about `thinker-backend.exe` | This happens with some apps packaged by PyInstaller. Allow it; the file is built on your own PC from this source code. |
+| No reminders appear | Check that Windows notifications are on for Thinker and that Focus Assist / Do not disturb is off. The 10 PM alarm window plays its own sound either way. |
+
+---
+
+## What was built
+
+- **Desktop app** (`desktop/`): Electron + React + TypeScript + Vite, Chart.js for charts, Inter
+  font bundled. Seven screens: Setup, Today, Opportunities, History, Charts, Settings, and the
+  alarm window. Tray icon, Windows notifications, start with Windows, single instance.
+- **Backend** (`backend/`): FastAPI on `127.0.0.1` only, at a random port with a secret token per
+  launch. Structured MVC: `api/routers` (controllers), `schemas` (Pydantic v2 validation),
+  `services` (all rules), `repositories` (database queries), `models` (SQLAlchemy 2.0 tables).
+  SQLite in WAL mode, Alembic migrations, integrity check at start, daily online backups.
+  APScheduler runs housekeeping every minute.
+- **Installer:** PyInstaller builds `thinker-backend.exe`; electron-builder (NSIS) wraps everything
+  into `Thinker-Setup-1.0.0.exe` with Start menu entry, desktop shortcut and uninstaller.
+- **Tests:** 77 backend tests (pytest, 95% coverage, 95 to 98% on services) covering every
+  acceptance criterion in the spec, and 3 Playwright tests that drive the real Electron app:
+  first run and check-in, Settings, and the alarm window with snooze.
+
+### Defaults I chose (all changeable later)
+
+These answer the open questions at the end of the spec, using what the spec proposed:
+
+- Assumptions A1 to A7 are implemented as written.
+- Each opportunity has a **short title** (3 to 120 characters) used in lists and reminders.
+- Daily reminder at **8 PM**; deadline reminders 3 days before, 1 day before and 9 AM on the day.
+- Weight must be **20 to 400 kg**; a change of **more than 5 kg** from the last entry asks
+  "Is that weight right?" and still saves if you say yes.
+- Deleting a past day is a **soft delete**, restorable for 30 days.
+- The alarm fires **every day**, weekends included.
+- **React** for the UI.
+- The name stays **Thinker**, with a simple thought-bubble icon.
+- Pomodoros, weight and opportunities can be saved separately during the day (for example,
+  pomodoros in the morning, weight in the evening). The ring shows what's still missing.
+- Unsaved typing on the Today page is kept as a draft and comes back after a crash or restart.
+- Alarm sounds: soft rising chime (default), gentle bell, calm pulse. The alarm starts quietly and
+  rises to your chosen volume over 20 seconds.
+
+### Known limitations
+
+- Reminders and the alarm only work while Thinker is running (it runs in the tray and starts with
+  Windows after you install it, so normally it always is). If the PC was asleep at 10 PM, the
+  alarm rings when it wakes, until midnight.
+- The installer isn't code-signed, so Windows shows a warning the first time (see step 4).
+- The installer has to be built on Windows (step 4); it can't be downloaded ready-made yet.
+- The alarm time is fixed at 10 PM in the screen (it is a setting in the database, so a picker
+  can be added easily).
+- The `npm audit` warnings come from build tools (electron-builder), not from the app itself.
+
+### Suggested next steps
+
+1. CSV/Excel export of history and opportunities.
+2. Goals (for example "lose 5 kg by June") using the empty `goal` table that already exists.
+3. Weekly AI summary of your check-ins (the `summary` table is ready for it).
+4. A GitHub repository with Actions that run the tests and build the installer on each release.
+5. Code-signing the installer to remove the Windows warning.
+
+---
+
+## For developers
+
+```text
+thinker/
+  backend/        FastAPI app (app/), Alembic migrations, tests/, PyInstaller spec, Dockerfile
+  desktop/        Electron main (src/main), preload bridge (src/preload), React UI (src/renderer)
+  run-thinker.bat, build-installer.bat, docker-compose.yml
+```
+
+Backend (from `backend/`):
+
+```bash
+uv sync                                  # install
+uv run pytest --cov=app                  # tests with coverage
+uv run ruff check . && uv run ruff format --check . && uv run mypy   # lint, format, types
+THINKER_TOKEN= THINKER_DEV_CORS=1 uv run python -m app            # API on http://127.0.0.1:8765, docs at /docs
+uv run alembic revision --autogenerate -m "describe change"       # new migration (review it by hand)
+```
+
+Desktop (from `desktop/`):
+
+```bash
+npm install
+npm run dev          # app with hot reload; starts the backend from ../backend/.venv
+npm run typecheck && npm run lint
+npm run build && npm run test:ui     # Playwright drives the built Electron app
+npm run build:win    # Windows installer (needs backend/dist from PyInstaller first)
+```
+
+Docker (development and CI only): `docker compose run --rm test` runs the backend tests;
+`docker compose up api` serves the API on port 8765.
+
+Environment variables the backend reads: `THINKER_DATA_DIR` (default `%APPDATA%\Thinker`),
+`THINKER_PORT`, `THINKER_TOKEN` (required by every request when set), `THINKER_WATCH_STDIN`
+(exit when Electron closes), `THINKER_DEV_CORS` (allow a browser UI on localhost; development only).

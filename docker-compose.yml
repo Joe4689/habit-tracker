@@ -1,0 +1,13 @@
+# Development and tests only:  docker compose up api   |   docker compose run --rm test
+services:
+  api:
+    build: ./backend
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - thinker-data:/data
+  test:
+    build: ./backend
+    command: ["uv", "run", "pytest", "--cov=app", "--cov-report=term"]
+volumes:
+  thinker-data:

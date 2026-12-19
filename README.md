@@ -120,6 +120,7 @@ is **No** unless you choose Yes.
 | "Your data file needs repair" screen | Click **Restore latest backup**. Your damaged file is never deleted. |
 | `build-installer.bat` fails with "Cannot create symbolic link" | Turn on Developer Mode (Settings, then Privacy & security, then For developers) and run it again. |
 | Antivirus warns about `thinker-backend.exe` | This happens with some apps packaged by PyInstaller. Allow it; the file is built on your own PC from this source code. |
+| `publish-update.bat` fails while building | It runs the same build as `build-installer.bat`, so the rows above and below apply. |
 | "Couldn't check for updates" in Settings | Check your internet connection and click **Check for updates**. Thinker also retries by itself every 4 hours. Details are in `%APPDATA%\Thinker\logs\updater.log`. |
 | An update never seems to install | Close Thinker's window (it keeps running in the tray) and wait a minute, or click **Restart now** in Settings. |
 | No reminders appear | Check that Windows notifications are on for Thinker and that Focus Assist / Do not disturb is off. The 10 PM alarm window plays its own sound either way. |
@@ -139,7 +140,8 @@ is **No** unless you choose Yes.
 - **Installer:** PyInstaller builds `thinker-backend.exe`; electron-builder (NSIS) wraps everything
   into `Thinker-Setup-<version>.exe` with Start menu entry, desktop shortcut and uninstaller.
 - **Automatic updates:** electron-updater reads the newest GitHub release of this repo
-  (`desktop/src/main/updater.ts`). A GitHub Actions workflow builds, tests and publishes each release.
+  (`desktop/src/main/updater.ts`). Releases are published by `publish-update.bat` or by the
+  GitHub Actions workflow (see "Releasing an update").
 - **Tests:** 77 backend tests (pytest, 95% coverage, 95 to 98% on services) covering every
   acceptance criterion in the spec, and 3 Playwright tests that drive the real Electron app:
   first run and check-in, Settings, and the alarm window with snooze.
@@ -191,7 +193,8 @@ These answer the open questions at the end of the spec, using what the spec prop
 thinker/
   backend/        FastAPI app (app/), Alembic migrations, tests/, PyInstaller spec, Dockerfile
   desktop/        Electron main (src/main), preload bridge (src/preload), React UI (src/renderer)
-  run-thinker.bat, build-installer.bat, docker-compose.yml
+  run-thinker.bat, build-installer.bat, publish-update.bat, docker-compose.yml
+  .github/        release workflow and the Windows install/update test
 ```
 
 Backend (from `backend/`):
@@ -216,14 +219,25 @@ npm run build:win    # Windows installer (needs backend/dist from PyInstaller fi
 
 ### Releasing an update
 
-1. In the pull request, raise `"version"` in `desktop/package.json` (for example 1.1.0 to 1.2.0).
-2. Merge it. The **Build and release** workflow (`.github/workflows/release.yml`) runs the tests on
-   Windows, builds the installer, checks that an update over a running copy keeps the user's data,
-   and publishes release `v1.2.0` with `Thinker-Setup-1.2.0.exe`, its `.blockmap` and `latest.yml`.
-3. Installed copies find it within 4 hours and install it at a quiet moment.
+Every update needs a higher `"version"` in `desktop/package.json` (for example 1.1.0 to 1.2.0).
+Claude raises it in each pull request that should become an update.
 
-A merge that doesn't change the version is tested and built but not released. Every workflow run,
-pull requests included, keeps the installer as a download on the run's page for testing.
+**From your PC** (the way it works today):
+
+1. One time only, in PowerShell: `winget install --id GitHub.cli -e`, close PowerShell, open it
+   again, and run `gh auth login` (choose GitHub.com, HTTPS, and "Login with a web browser").
+   You also need Node.js and uv from step 1 above, and Git (`winget install --id Git.Git -e`).
+2. Merge the pull request on GitHub.
+3. Double-click **`publish-update.bat`**. It gets the latest code, builds the installer, and
+   publishes release `v1.2.0` with `Thinker-Setup-1.2.0.exe`, its `.blockmap` and `latest.yml`.
+   If that version is already published, it says so and does nothing.
+4. Installed copies find it within 4 hours and install it at a quiet moment. To update your own PC
+   straight away, click **Check for updates** in Settings.
+
+**Automatically on GitHub** (once GitHub Actions can run on this account): the **Build and
+release** workflow (`.github/workflows/release.yml`) does steps 3 and 4 by itself on every merge.
+It also runs all tests on Windows and checks that installing an update over a running copy keeps
+the user's data. It skips versions that are already published, so both ways can be used together.
 
 Docker (development and CI only): `docker compose run --rm test` runs the backend tests;
 `docker compose up api` serves the API on port 8765.

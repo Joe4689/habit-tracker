@@ -156,11 +156,23 @@ export class Backend {
   }
 
   stop(): void {
+    void this.stopAndWait()
+  }
+
+  /** Stop the backend and resolve once its process has exited (needed before an update). */
+  stopAndWait(): Promise<void> {
     this.stopping = true
     const child = this.child
     this.child = null
-    if (!child) return
-    child.stdin?.end() // Lets the backend shut down on its own...
-    setTimeout(() => child.kill(), 1500).unref() // ...or force it.
+    if (!child || child.exitCode !== null) return Promise.resolve()
+    return new Promise((resolveExit) => {
+      const done = setTimeout(resolveExit, 5000) // Never hang the caller.
+      child.once('exit', () => {
+        clearTimeout(done)
+        resolveExit()
+      })
+      child.stdin?.end() // Lets the backend shut down on its own...
+      setTimeout(() => child.kill(), 1500).unref() // ...or force it.
+    })
   }
 }

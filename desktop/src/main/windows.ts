@@ -7,8 +7,8 @@ import { iconPath } from './paths'
 let mainWindow: BrowserWindow | null = null
 let quitting = false
 
-export function setQuitting(): void {
-  quitting = true
+export function setQuitting(value = true): void {
+  quitting = value
 }
 
 export function rendererUrl(hash: string): { url?: string; file?: string; hash: string } {

@@ -6,6 +6,7 @@ import { Field } from '../components/Field'
 import { ConfirmDialog } from '../components/Modal'
 import { ThemePicker } from '../components/ThemePicker'
 import { useToast } from '../components/Toast'
+import { UpdatesCard } from '../components/UpdatesCard'
 import { formatDay, isoToday } from '../lib/format'
 import { preview, SOUNDS } from '../lib/sound'
 import { applyTheme } from '../lib/theme'
@@ -251,6 +252,8 @@ export function SettingsPage({ onRestored }: { onRestored: () => void }): ReactN
           </ul>
         )}
       </section>
+
+      <UpdatesCard />
 
       {restoring && (
         <ConfirmDialog

@@ -8,6 +8,13 @@ import { Backend } from './backend'
 import { iconPath } from './paths'
 import { ReminderPoller } from './reminders'
 import { createTray } from './tray'
+import {
+  checkForUpdates,
+  installUpdate,
+  setupUpdater,
+  startHiddenAfterUpdate,
+  updateStatus
+} from './updater'
 import { createMainWindow, getMainWindow, setQuitting, showMainWindow } from './windows'
 
 // Keep Chromium's files apart from the database in %APPDATA%\Thinker.
@@ -17,7 +24,8 @@ app.setAppUserModelId(app.isPackaged ? 'app.thinker.desktop' : process.execPath)
 const backend = new Backend()
 const poller = new ReminderPoller(backend)
 let tray: Tray | null = null
-const startHidden = process.argv.includes('--hidden')
+const hiddenAfterUpdate = startHiddenAfterUpdate() // Always read, so its flag file is cleared.
+const startHidden = process.argv.includes('--hidden') || hiddenAfterUpdate
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -50,6 +58,23 @@ async function start(): Promise<void> {
   // Catch up on reminders straight after the PC wakes up.
   powerMonitor.on('resume', () => void poller.poll())
   powerMonitor.on('unlock-screen', () => void poller.poll())
+
+  setupUpdater({
+    prepareToQuit: async () => {
+      setQuitting()
+      poller.stop()
+      await backend.stopAndWait()
+    },
+    resume: async () => {
+      setQuitting(false)
+      try {
+        await backend.start()
+        poller.start()
+      } catch {
+        // The UI shows the "couldn't start" screen.
+      }
+    }
+  })
 }
 
 function registerIpc(): void {
@@ -101,6 +126,10 @@ function registerIpc(): void {
   })
 
   ipcMain.handle(IPC.alarmDismiss, () => closeAlarm())
+
+  ipcMain.handle(IPC.updateGet, () => updateStatus())
+  ipcMain.handle(IPC.updateCheck, () => checkForUpdates())
+  ipcMain.handle(IPC.updateInstall, () => installUpdate(true))
 }
 
 function setAutostart(enabled: boolean): void {

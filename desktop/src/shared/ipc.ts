@@ -15,6 +15,29 @@ export interface AlarmInfo {
   volume: number
 }
 
+/** Where the app is in looking for, downloading and installing a new version. */
+export type UpdateState =
+  | 'disabled' // Running from source: only the installed app updates itself.
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'downloading'
+  | 'ready' // Downloaded; installs when Thinker is in the tray, on quit, or on "Restart now".
+  | 'error'
+
+export interface UpdateStatus {
+  state: UpdateState
+  currentVersion: string
+  /** The version being downloaded or ready to install. */
+  newVersion?: string
+  /** Download progress, 0 to 100. */
+  percent?: number
+  /** ISO time of the last finished check. */
+  lastChecked?: string
+  /** Plain-language explanation when state is 'error'. */
+  message?: string
+}
+
 export interface ThinkerBridge {
   /** Call the local backend. The main process adds the secret token. */
   request(method: string, path: string, body?: unknown): Promise<ApiResult>
@@ -30,6 +53,14 @@ export interface ThinkerBridge {
     snooze(): Promise<{ ok: boolean; message?: string }>
     dismiss(): Promise<void>
   }
+  updates: {
+    get(): Promise<UpdateStatus>
+    /** Look for a new version now (the app also checks by itself every few hours). */
+    check(): Promise<UpdateStatus>
+    /** Restart Thinker and install the downloaded version. */
+    install(): Promise<void>
+    onChange(callback: (status: UpdateStatus) => void): () => void
+  }
 }
 
 export const IPC = {
@@ -41,5 +72,9 @@ export const IPC = {
   alarmGet: 'alarm:get',
   alarmCheckIn: 'alarm:check-in',
   alarmSnooze: 'alarm:snooze',
-  alarmDismiss: 'alarm:dismiss'
+  alarmDismiss: 'alarm:dismiss',
+  updateGet: 'update:get',
+  updateCheck: 'update:check',
+  updateInstall: 'update:install',
+  updateChanged: 'update:changed'
 } as const

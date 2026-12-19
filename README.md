@@ -11,7 +11,39 @@ Everything is saved on your own PC. At 8 PM you get a reminder if something is m
 
 ---
 
-## Run it on Windows (step by step)
+## Install it on Windows
+
+1. Open https://github.com/Joe4689/habit-tracker/releases/latest
+2. Under **Assets**, click `Thinker-Setup-<version>.exe` to download it.
+3. Double-click the downloaded file and follow the steps.
+4. Windows may say **"Windows protected your PC"** because the installer isn't signed with a paid
+   certificate. Click **More info**, then **Run anyway**.
+
+After installing, Thinker is in the Start menu and on your desktop, starts with Windows, and keeps
+running in the tray (bottom-right, near the clock) when you close its window. To quit it fully,
+right-click the tray icon and choose **Quit Thinker**.
+
+### Updates are automatic
+
+You only install Thinker once. After that it keeps itself up to date:
+
+- It looks for a new version a few seconds after it starts and then every 4 hours, and downloads
+  it in the background.
+- It installs the new version while Thinker is in the tray (its window closed) and no alarm is on
+  screen. This takes a few seconds and Thinker goes back to the tray by itself.
+- If the window is open when the download finishes, a bar at the top says
+  **"Thinker x.y.z is ready"**. Click **Restart now**, or just close the window and it installs
+  by itself. Quitting Thinker from the tray also installs it.
+- **Settings, then Updates** shows your version and has a **Check for updates** button.
+
+Updates never touch your data (see "Where your data lives" below). Before a new version changes
+how data is stored, Thinker makes a safety backup automatically.
+
+---
+
+## Run it from the source code (for trying changes)
+
+You don't need this to use Thinker. It is for running a version that isn't released yet.
 
 ### Step 1: Install two free tools (one time only)
 
@@ -30,10 +62,10 @@ winget install --id astral-sh.uv -e
 When both say "Successfully installed", **close PowerShell**. (If `winget` isn't found, download
 Node.js "LTS" from https://nodejs.org and install uv by following https://docs.astral.sh/uv/getting-started/installation/.)
 
-### Step 2: Unzip the project
+### Step 2: Get the code
 
-Unzip `thinker.zip` somewhere simple, for example `C:\Thinker`. Avoid folders synced by OneDrive
-if you can; they slow down the first setup.
+Download it from GitHub (green **Code** button, then **Download ZIP**) or run `git pull` in your
+copy. Avoid folders synced by OneDrive if you can; they slow down the first setup.
 
 ### Step 3: Try it
 
@@ -41,21 +73,11 @@ Double-click **`run-thinker.bat`** in that folder.
 
 The first time, it downloads what it needs (a few minutes). Then the Thinker window opens.
 Keep the black window open while you use Thinker this way; closing it closes the app.
+This copy doesn't update itself, and it uses the same data as the installed app, so quit the
+installed Thinker from the tray first.
 
-### Step 4: Install it properly (recommended for daily use)
-
-So that Thinker starts with Windows, sits in the tray and can ring the 10 PM alarm, make the
-installer:
-
-1. Double-click **`build-installer.bat`** and wait until it says **Done!** (about 5 to 10 minutes
-   the first time). A folder opens with `Thinker-Setup-1.0.0.exe` in it.
-2. Double-click `Thinker-Setup-1.0.0.exe` and follow the steps.
-3. Windows may say **"Windows protected your PC"** because the installer isn't signed with a paid
-   certificate. Click **More info**, then **Run anyway**.
-
-After installing, Thinker is in the Start menu and on your desktop, starts with Windows, and keeps
-running in the tray (bottom-right, near the clock) when you close its window. To quit it fully,
-right-click the tray icon and choose **Quit Thinker**.
+To build an installer on your own PC instead of downloading one, double-click
+**`build-installer.bat`**. The file appears in `desktop\release`.
 
 ---
 
@@ -73,7 +95,7 @@ right-click the tray icon and choose **Quit Thinker**.
 - **Charts:** weight trend with a 7-day average, pomodoros per day with the minimum line, and your
   current and longest streak.
 - **Settings:** theme (Dark, Light, Light Red), reminder time, alarm sound and volume, start date,
-  "Start with Windows", and backups.
+  "Start with Windows", backups, and updates.
 
 ### Where your data lives
 
@@ -84,7 +106,8 @@ right-click the tray icon and choose **Quit Thinker**.
   from Settings.
 - `logs\` has technical logs. They contain dates and counts only, never your notes.
 
-Uninstalling asks whether to delete this folder. The answer is **No** unless you choose Yes.
+Updates and reinstalls never change this folder. Uninstalling asks whether to delete it. The answer
+is **No** unless you choose Yes.
 
 ---
 
@@ -97,6 +120,9 @@ Uninstalling asks whether to delete this folder. The answer is **No** unless you
 | "Your data file needs repair" screen | Click **Restore latest backup**. Your damaged file is never deleted. |
 | `build-installer.bat` fails with "Cannot create symbolic link" | Turn on Developer Mode (Settings, then Privacy & security, then For developers) and run it again. |
 | Antivirus warns about `thinker-backend.exe` | This happens with some apps packaged by PyInstaller. Allow it; the file is built on your own PC from this source code. |
+| `publish-update.bat` fails while building | It runs the same build as `build-installer.bat`, so the rows above and below apply. |
+| "Couldn't check for updates" in Settings | Check your internet connection and click **Check for updates**. Thinker also retries by itself every 4 hours. Details are in `%APPDATA%\Thinker\logs\updater.log`. |
+| An update never seems to install | Close Thinker's window (it keeps running in the tray) and wait a minute, or click **Restart now** in Settings. |
 | No reminders appear | Check that Windows notifications are on for Thinker and that Focus Assist / Do not disturb is off. The 10 PM alarm window plays its own sound either way. |
 
 ---
@@ -112,7 +138,10 @@ Uninstalling asks whether to delete this folder. The answer is **No** unless you
   SQLite in WAL mode, Alembic migrations, integrity check at start, daily online backups.
   APScheduler runs housekeeping every minute.
 - **Installer:** PyInstaller builds `thinker-backend.exe`; electron-builder (NSIS) wraps everything
-  into `Thinker-Setup-1.0.0.exe` with Start menu entry, desktop shortcut and uninstaller.
+  into `Thinker-Setup-<version>.exe` with Start menu entry, desktop shortcut and uninstaller.
+- **Automatic updates:** electron-updater reads the newest GitHub release of this repo
+  (`desktop/src/main/updater.ts`). Releases are published by `publish-update.bat` or by the
+  GitHub Actions workflow (see "Releasing an update").
 - **Tests:** 77 backend tests (pytest, 95% coverage, 95 to 98% on services) covering every
   acceptance criterion in the spec, and 3 Playwright tests that drive the real Electron app:
   first run and check-in, Settings, and the alarm window with snooze.
@@ -141,8 +170,10 @@ These answer the open questions at the end of the spec, using what the spec prop
 - Reminders and the alarm only work while Thinker is running (it runs in the tray and starts with
   Windows after you install it, so normally it always is). If the PC was asleep at 10 PM, the
   alarm rings when it wakes, until midnight.
-- The installer isn't code-signed, so Windows shows a warning the first time (see step 4).
-- The installer has to be built on Windows (step 4); it can't be downloaded ready-made yet.
+- The installer isn't code-signed, so Windows shows a warning the first time you install it.
+  Updates install without that warning.
+- Updates come from this GitHub repository, so it has to stay **public**. If it becomes private,
+  installed copies can no longer find updates (they keep working, just without updating).
 - The alarm time is fixed at 10 PM in the screen (it is a setting in the database, so a picker
   can be added easily).
 - The `npm audit` warnings come from build tools (electron-builder), not from the app itself.
@@ -152,8 +183,7 @@ These answer the open questions at the end of the spec, using what the spec prop
 1. CSV/Excel export of history and opportunities.
 2. Goals (for example "lose 5 kg by June") using the empty `goal` table that already exists.
 3. Weekly AI summary of your check-ins (the `summary` table is ready for it).
-4. A GitHub repository with Actions that run the tests and build the installer on each release.
-5. Code-signing the installer to remove the Windows warning.
+4. Code-signing the installer to remove the Windows warning.
 
 ---
 
@@ -163,7 +193,8 @@ These answer the open questions at the end of the spec, using what the spec prop
 thinker/
   backend/        FastAPI app (app/), Alembic migrations, tests/, PyInstaller spec, Dockerfile
   desktop/        Electron main (src/main), preload bridge (src/preload), React UI (src/renderer)
-  run-thinker.bat, build-installer.bat, docker-compose.yml
+  run-thinker.bat, build-installer.bat, publish-update.bat, docker-compose.yml
+  .github/        release workflow and the Windows install/update test
 ```
 
 Backend (from `backend/`):
@@ -185,6 +216,28 @@ npm run typecheck && npm run lint
 npm run build && npm run test:ui     # Playwright drives the built Electron app
 npm run build:win    # Windows installer (needs backend/dist from PyInstaller first)
 ```
+
+### Releasing an update
+
+Every update needs a higher `"version"` in `desktop/package.json` (for example 1.1.0 to 1.2.0).
+Claude raises it in each pull request that should become an update.
+
+**From your PC** (the way it works today):
+
+1. One time only, in PowerShell: `winget install --id GitHub.cli -e`, close PowerShell, open it
+   again, and run `gh auth login` (choose GitHub.com, HTTPS, and "Login with a web browser").
+   You also need Node.js and uv from step 1 above, and Git (`winget install --id Git.Git -e`).
+2. Merge the pull request on GitHub.
+3. Double-click **`publish-update.bat`**. It gets the latest code, builds the installer, and
+   publishes release `v1.2.0` with `Thinker-Setup-1.2.0.exe`, its `.blockmap` and `latest.yml`.
+   If that version is already published, it says so and does nothing.
+4. Installed copies find it within 4 hours and install it at a quiet moment. To update your own PC
+   straight away, click **Check for updates** in Settings.
+
+**Automatically on GitHub** (once GitHub Actions can run on this account): the **Build and
+release** workflow (`.github/workflows/release.yml`) does steps 3 and 4 by itself on every merge.
+It also runs all tests on Windows and checks that installing an update over a running copy keeps
+the user's data. It skips versions that are already published, so both ways can be used together.
 
 Docker (development and CI only): `docker compose run --rm test` runs the backend tests;
 `docker compose up api` serves the API on port 8765.

@@ -1,5 +1,5 @@
 @echo off
-rem Builds desktop\release\Thinker-Setup-1.0.0.exe, a normal Windows installer.
+rem Builds desktop\release\Thinker-Setup-VERSION.exe, a normal Windows installer.
 setlocal
 cd /d "%~dp0"
 
@@ -30,7 +30,7 @@ if errorlevel 1 goto failed
 popd
 
 echo.
-echo Done! Your installer is desktop\release\Thinker-Setup-1.0.0.exe
+echo Done! Your installer is in desktop\release, named Thinker-Setup-VERSION.exe
 explorer "%~dp0desktop\release"
 pause
 exit /b 0

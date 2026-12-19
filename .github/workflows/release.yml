@@ -1,0 +1,113 @@
+# Builds and tests the Windows installer, and publishes it as a GitHub release so that installed
+# copies of Thinker update themselves.
+#
+# - Pull requests: run all tests, build the installer, and check on a real Windows machine that
+#   installing an update keeps the user's data. The installer is attached to the run as a download.
+# - Pushes to main: the same, then publish a release if desktop/package.json has a version that
+#   hasn't been released yet. To ship an update, raise that version in the pull request.
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Decide whether to publish
+        id: version
+        run: |
+          version=$(node -p "require('./desktop/package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          publish=false
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "v$version is already released. Raise the version in desktop/package.json to ship an update."
+            else
+              publish=true
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          echo "Version $version, publish: $publish"
+
+      - name: Backend tests
+        working-directory: backend
+        run: |
+          uv sync --locked
+          uv run pytest
+
+      - name: Build the backend program
+        working-directory: backend
+        run: uv run pyinstaller thinker-backend.spec --noconfirm --clean
+
+      - name: Desktop checks
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+
+      - name: Desktop tests (drive the real app)
+        working-directory: desktop
+        run: |
+          npm run build
+          npx playwright test --trace off
+
+      - name: Build the installer
+        working-directory: desktop
+        run: npm run build:win -- --publish never
+
+      - name: Check that installing an update keeps the user's data
+        shell: pwsh
+        run: ./.github/scripts/test-installer.ps1 -Version "${{ steps.version.outputs.version }}"
+
+      - name: Keep the installer with this run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: Thinker-Setup-${{ steps.version.outputs.version }}
+          path: |
+            desktop/release/*.exe
+            desktop/release/*.blockmap
+            desktop/release/latest.yml
+          if-no-files-found: ignore
+
+      - name: Publish the release
+        if: steps.version.outputs.publish == 'true'
+        working-directory: desktop/release
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          gh release create "v$version" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Thinker $version" \
+            --generate-notes \
+            "Thinker-Setup-$version.exe" \
+            "Thinker-Setup-$version.exe.blockmap" \
+            latest.yml

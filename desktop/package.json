@@ -1,7 +1,7 @@
 {
   "name": "thinker",
   "productName": "Thinker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Daily check-in: pomodoros, opportunities and weight",
   "main": "./out/main/index.js",
   "author": "Youssef",
@@ -19,6 +19,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
     "chart.js": "^4.6.3",
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -13,6 +13,15 @@ extraResources:
     to: backend/thinker-backend
   - from: assets
     to: assets
+# Automatic updates: the app reads latest.yml from the newest GitHub release of this repo.
+# The release workflow (.github/workflows/release.yml) uploads the installer, its .blockmap and
+# latest.yml whenever the version in package.json changes on main. The repo must stay public,
+# because the installed app downloads updates without a password.
+publish:
+  provider: github
+  owner: Joe4689
+  repo: habit-tracker
+  releaseType: release
 win:
   target:
     - target: nsis

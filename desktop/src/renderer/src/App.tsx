@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from
 import { api, ApiError } from './api/client'
 import { Loading } from './components/Feedback'
 import { Sidebar } from './components/Sidebar'
+import { UpdateBanner } from './components/UpdateBanner'
 import { navigate, useRoute } from './lib/router'
 import { applyTheme } from './lib/theme'
 import { AlarmPage } from './pages/AlarmPage'
@@ -105,6 +106,7 @@ export function App(): ReactNode {
     <div className="shell">
       <Sidebar current={route.path === '/' ? '/today' : route.path} />
       <main className="content" key={`${route.path}-${generation}`}>
+        <UpdateBanner />
         {page}
       </main>
     </div>

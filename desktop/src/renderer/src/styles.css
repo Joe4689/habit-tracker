@@ -704,3 +704,19 @@ input[type='range'] {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ---- Update banner ------------------------------------------------------------ */
+
+.update-banner {
+  max-width: 960px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface-raised);
+}
